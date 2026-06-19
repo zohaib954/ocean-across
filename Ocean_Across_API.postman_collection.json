@@ -1,0 +1,495 @@
+{
+  "info": {
+    "name": "Ocean Across — Events API",
+    "description": "Complete API collection for the Ocean Across events platform. \n\n## Quick Start\n1. Set `base_url` variable to your server (default: `http://localhost:8000`)\n2. Run **Signup** → check Mailtrap for OTP → **Verify Email** → **Login**\n3. Access token is auto-saved to `access_token` variable\n4. All subsequent requests use it automatically via Bearer auth",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000", "type": "string" },
+    { "key": "access_token", "value": "", "type": "string" },
+    { "key": "refresh_token", "value": "", "type": "string" },
+    { "key": "event_id", "value": "", "type": "string" },
+    { "key": "enrollment_id", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Signup — Seeker",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/signup", "host": ["{{base_url}}"], "path": ["auth", "signup"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"seeker@example.com\",\n  \"password\": \"Test1234!\",\n  \"role\": \"Seeker\"\n}"
+            },
+            "description": "Register a new Seeker account. OTP will be sent to the email via Mailtrap."
+          }
+        },
+        {
+          "name": "Signup — Facilitator",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/signup", "host": ["{{base_url}}"], "path": ["auth", "signup"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"facilitator@example.com\",\n  \"password\": \"Test1234!\",\n  \"role\": \"Facilitator\"\n}"
+            },
+            "description": "Register a new Facilitator account."
+          }
+        },
+        {
+          "name": "Signup — Blocked with username",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/signup", "host": ["{{base_url}}"], "path": ["auth", "signup"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"Test1234!\",\n  \"role\": \"Seeker\",\n  \"username\": \"should_be_rejected\"\n}"
+            },
+            "description": "Should return 400 — username field is not accepted."
+          }
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/verify-email", "host": ["{{base_url}}"], "path": ["auth", "verify-email"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"seeker@example.com\",\n  \"otp\": \"123456\"\n}"
+            },
+            "description": "Submit OTP received in Mailtrap to verify email."
+          }
+        },
+        {
+          "name": "Resend OTP",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/resend-otp", "host": ["{{base_url}}"], "path": ["auth", "resend-otp"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"seeker@example.com\"\n}"
+            },
+            "description": "Request a new OTP if previous one expired."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('access_token', body.access_token);",
+                  "  pm.collectionVariables.set('refresh_token', body.refresh_token);",
+                  "  console.log('Tokens saved. Role:', body.role);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"seeker@example.com\",\n  \"password\": \"Test1234!\"\n}"
+            },
+            "description": "Login and auto-save tokens to collection variables."
+          }
+        },
+        {
+          "name": "Login — Unverified (blocked)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"unverified@example.com\",\n  \"password\": \"Test1234!\"\n}"
+            },
+            "description": "Should return 400 with code: email_not_verified."
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('access_token', body.access_token);",
+                  "  pm.collectionVariables.set('refresh_token', body.refresh_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/auth/refresh", "host": ["{{base_url}}"], "path": ["auth", "refresh"] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}"
+            },
+            "description": "Rotate refresh token. New tokens auto-saved."
+          }
+        },
+        {
+          "name": "Me — Current User Profile",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/auth/me", "host": ["{{base_url}}"], "path": ["auth", "me"] },
+            "description": "Returns authenticated user's profile and role."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events — Facilitator",
+      "item": [
+        {
+          "name": "Create Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('event_id', body.id);",
+                  "  console.log('Event ID saved:', body.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/events/my/", "host": ["{{base_url}}"], "path": ["events", "my", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Django Advanced Workshop\",\n  \"description\": \"Deep dive into Django ORM, signals, and async views.\",\n  \"language\": \"English\",\n  \"location\": \"Bangalore, India\",\n  \"starts_at\": \"2026-08-15T10:00:00Z\",\n  \"ends_at\": \"2026-08-15T14:00:00Z\",\n  \"capacity\": 50\n}"
+            },
+            "description": "Facilitator creates an event. Event ID auto-saved."
+          }
+        },
+        {
+          "name": "Create Event — Unlimited Capacity",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/events/my/", "host": ["{{base_url}}"], "path": ["events", "my", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Open Yoga Session\",\n  \"description\": \"Morning yoga for all levels.\",\n  \"language\": \"Hindi\",\n  \"location\": \"Mumbai, India\",\n  \"starts_at\": \"2026-09-01T07:00:00Z\",\n  \"ends_at\": \"2026-09-01T08:30:00Z\",\n  \"capacity\": null\n}"
+            }
+          }
+        },
+        {
+          "name": "List My Events",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/events/my/", "host": ["{{base_url}}"], "path": ["events", "my", ""] },
+            "description": "Lists facilitator's own events with total_enrollments and available_seats."
+          }
+        },
+        {
+          "name": "Get My Event Detail",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/events/my/{{event_id}}/", "host": ["{{base_url}}"], "path": ["events", "my", "{{event_id}}", ""] }
+          }
+        },
+        {
+          "name": "Update Event (PUT)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/events/my/{{event_id}}/", "host": ["{{base_url}}"], "path": ["events", "my", "{{event_id}}", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Django Advanced Workshop — Updated\",\n  \"description\": \"Updated description.\",\n  \"language\": \"English\",\n  \"location\": \"Bangalore, India\",\n  \"starts_at\": \"2026-08-20T10:00:00Z\",\n  \"ends_at\": \"2026-08-20T14:00:00Z\",\n  \"capacity\": 60\n}"
+            }
+          }
+        },
+        {
+          "name": "Partial Update Event (PATCH)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/events/my/{{event_id}}/", "host": ["{{base_url}}"], "path": ["events", "my", "{{event_id}}", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capacity\": 100\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Event",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{base_url}}/events/my/{{event_id}}/", "host": ["{{base_url}}"], "path": ["events", "my", "{{event_id}}", ""] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Events — Seeker Search",
+      "item": [
+        {
+          "name": "Search All Events",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/",
+              "host": ["{{base_url}}"],
+              "path": ["events", ""]
+            },
+            "description": "Returns paginated list of upcoming events."
+          }
+        },
+        {
+          "name": "Search — Filter by Language",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/?language=English",
+              "host": ["{{base_url}}"],
+              "path": ["events", ""],
+              "query": [{ "key": "language", "value": "English" }]
+            }
+          }
+        },
+        {
+          "name": "Search — Filter by Location",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/?location=Bangalore",
+              "host": ["{{base_url}}"],
+              "path": ["events", ""],
+              "query": [{ "key": "location", "value": "Bangalore" }]
+            }
+          }
+        },
+        {
+          "name": "Search — Full Text (q)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/?q=Django",
+              "host": ["{{base_url}}"],
+              "path": ["events", ""],
+              "query": [{ "key": "q", "value": "Django" }]
+            }
+          }
+        },
+        {
+          "name": "Search — Date Range",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/?starts_after=2026-08-01T00:00:00Z&starts_before=2026-09-01T00:00:00Z",
+              "host": ["{{base_url}}"],
+              "path": ["events", ""],
+              "query": [
+                { "key": "starts_after", "value": "2026-08-01T00:00:00Z" },
+                { "key": "starts_before", "value": "2026-09-01T00:00:00Z" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search — Combined Filters + Pagination",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/?language=English&location=Bangalore&ordering=starts_at&page=1&page_size=10",
+              "host": ["{{base_url}}"],
+              "path": ["events", ""],
+              "query": [
+                { "key": "language", "value": "English" },
+                { "key": "location", "value": "Bangalore" },
+                { "key": "ordering", "value": "starts_at" },
+                { "key": "page", "value": "1" },
+                { "key": "page_size", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Event Detail",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/events/{{event_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["events", "{{event_id}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enrollments — Seeker",
+      "item": [
+        {
+          "name": "Enroll in Event",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('enrollment_id', body.id);",
+                  "  console.log('Enrollment ID saved:', body.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{event_id}}/enroll/",
+              "host": ["{{base_url}}"],
+              "path": ["enrollments", "{{event_id}}", "enroll", ""]
+            },
+            "description": "Enroll seeker in event. Enrollment ID auto-saved."
+          }
+        },
+        {
+          "name": "Enroll — Double Enrollment (blocked)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{event_id}}/enroll/",
+              "host": ["{{base_url}}"],
+              "path": ["enrollments", "{{event_id}}", "enroll", ""]
+            },
+            "description": "Should return 400 with code: already_enrolled."
+          }
+        },
+        {
+          "name": "My Enrollments (all)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/enrollments/",
+              "host": ["{{base_url}}"],
+              "path": ["enrollments", ""]
+            }
+          }
+        },
+        {
+          "name": "Upcoming Enrollments",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/enrollments/upcoming/",
+              "host": ["{{base_url}}"],
+              "path": ["enrollments", "upcoming", ""]
+            }
+          }
+        },
+        {
+          "name": "Past Enrollments",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/enrollments/past/",
+              "host": ["{{base_url}}"],
+              "path": ["enrollments", "past", ""]
+            }
+          }
+        },
+        {
+          "name": "Cancel Enrollment",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{enrollment_id}}/cancel/",
+              "host": ["{{base_url}}"],
+              "path": ["enrollments", "{{enrollment_id}}", "cancel", ""]
+            }
+          }
+        },
+        {
+          "name": "Cancel — Already Canceled (blocked)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{enrollment_id}}/cancel/",
+              "host": ["{{base_url}}"],
+              "path": ["enrollments", "{{enrollment_id}}", "cancel", ""]
+            },
+            "description": "Should return 400 with code: already_canceled."
+          }
+        }
+      ]
+    },
+    {
+      "name": "RBAC Edge Cases",
+      "item": [
+        {
+          "name": "Seeker cannot create event (403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": { "raw": "{{base_url}}/events/my/", "host": ["{{base_url}}"], "path": ["events", "my", ""] },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Should Fail\",\n  \"description\": \"Seeker cannot create.\",\n  \"language\": \"English\",\n  \"location\": \"Anywhere\",\n  \"starts_at\": \"2026-10-01T10:00:00Z\",\n  \"ends_at\": \"2026-10-01T12:00:00Z\"\n}"
+            },
+            "description": "Login as Seeker first. Should return 403."
+          }
+        },
+        {
+          "name": "Facilitator cannot enroll (403)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/enrollments/{{event_id}}/enroll/",
+              "host": ["{{base_url}}"],
+              "path": ["enrollments", "{{event_id}}", "enroll", ""]
+            },
+            "description": "Login as Facilitator first. Should return 403."
+          }
+        },
+        {
+          "name": "Unauthenticated access (401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/events/", "host": ["{{base_url}}"], "path": ["events", ""] },
+            "description": "No token. Should return 401."
+          }
+        }
+      ]
+    }
+  ]
+}
